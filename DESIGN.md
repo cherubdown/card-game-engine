@@ -27,6 +27,7 @@ Rule of thumb: if a second, very different card game could not use it, it goes i
 - **Event**: something that happened, such as "card moved" or "damage dealt". All state changes are recorded as events, which the UI animates from.
 - **Effect**: a game-defined operation that produces events. Effects are queued and resolved one at a time.
 - **Trigger**: "when event X happens, queue effect Y".
+- **Turn resource**: something players spend that comes back by itself, such as mana. The game sets how much the pool grows each turn and, if it wants, a maximum. Games without costs leave it out.
 - **Phase flow**: the game-declared order of phases and turns, and which actions each phase allows.
 
 ## How a move is processed
@@ -45,7 +46,7 @@ If an effect needs a choice part-way through ("discard a card"), resolution paus
 
 ## What a game plugs in
 
-A single `GameDefinition` containing: card definitions, zones, setup, phases, actions (legality and effects), effects, triggers, and an end condition. No subclassing of engine internals and no edits to the engine.
+A single `GameDefinition` containing: card definitions, zones, turn resources, setup, phases, actions (legality and effects), effects, triggers, and an end condition. No subclassing of engine internals and no edits to the engine.
 
 ## Guarantees
 

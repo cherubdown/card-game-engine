@@ -60,6 +60,18 @@ match.Submit(match.LegalActions(1)[0]);
 Console.WriteLine(match.State.Result);
 ```
 
+## Mana, energy and other costs
+
+One line gives every player something to spend, with no mana cards. The amount per turn is up to the game:
+
+```csharp
+.TurnResource("mana", perTurn: 1)               // 1, 2, 3, 4...
+.TurnResource("mana", perTurn: 5, maxPool: 20)  // 5, 10, 15, 20, 20...
+```
+
+The pool grows and refills at the start of the player's turn. Read what is left from the player counter `"mana"`
+and the pool's size from `"mana-pool"`. Spend it with `RuleContext.Pay`.
+
 ## Rules to follow
 
 - Change a match only through `RuleContext`. `Refuse`, `Candidates` and `EndsWhen` must not change anything.

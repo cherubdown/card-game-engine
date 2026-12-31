@@ -27,6 +27,18 @@ public sealed class ActionDefinition
     public bool OnAnyTurn { get; init; }
 }
 
+/// <summary>
+/// Something players spend that comes back by itself every turn, such as mana or energy. The amount left is the
+/// player counter <paramref name="Name"/>, and the size of the pool is the counter <see cref="PoolCounter"/>.
+/// </summary>
+/// <param name="PerTurn">How much a player's pool grows at the start of each of their turns.</param>
+/// <param name="MaxPool">The size the pool stops growing at, or null for no limit.</param>
+public sealed record TurnResource(string Name, int PerTurn, int? MaxPool = null)
+{
+    public string PoolCounter => PoolCounterOf(Name);
+    public static string PoolCounterOf(string name) => $"{name}-pool";
+}
+
 /// <summary>A complete, immutable set of rules. Build one with <see cref="GameBuilder"/>.</summary>
 public sealed class GameDefinition
 {
@@ -37,6 +49,9 @@ public sealed class GameDefinition
     public required int MinPlayers { get; init; }
     public required int MaxPlayers { get; init; }
     public required IReadOnlyDictionary<string, ZoneDefinition> Zones { get; init; }
+
+    /// <summary>What players get to spend each turn. Empty for games without costs.</summary>
+    public required IReadOnlyList<TurnResource> TurnResources { get; init; }
 
     internal IReadOnlyList<(string Name, Action<RuleContext>? OnEnter)> Phases { get; init; } = null!;
     internal Action<RuleContext, IReadOnlyList<PlayerSetup>> Setup { get; init; } = null!;
@@ -52,6 +67,7 @@ public sealed class GameDefinition
 public sealed class GameBuilder(string name, CardCatalog catalog)
 {
     private readonly Dictionary<string, ZoneDefinition> _zones = new(StringComparer.Ordinal);
+    private readonly List<TurnResource> _resources = [];
     private readonly List<(string, Action<RuleContext>?)> _phases = [];
     private readonly Dictionary<string, ActionDefinition> _actions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Action<RuleContext, EffectCall>> _effects = new(StringComparer.Ordinal);
@@ -80,6 +96,22 @@ public sealed class GameBuilder(string name, CardCatalog catalog)
         if (visibility == ZoneVisibility.Owner)
             throw new ArgumentException("A shared zone has no owner, so nobody could see it. Use Everyone or Nobody.");
         _zones.Add(zone, new ZoneDefinition(zone, visibility, Shared: true, limit));
+        return this;
+    }
+
+    /// <summary>
+    /// Gives players something to spend, such as mana, without any cards for it. At the start of each of their turns
+    /// a player's pool grows by <paramref name="perTurn"/> and refills, so 2 per turn gives 2, then 4, then 6.
+    /// Anything unspent is lost. Check the player counter named <paramref name="resource"/> before allowing an
+    /// action, and pay with <see cref="RuleContext.Pay"/>.
+    /// </summary>
+    /// <param name="maxPool">The size the pool stops growing at, or null for no limit.</param>
+    public GameBuilder TurnResource(string resource, int perTurn, int? maxPool = null)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(perTurn);
+        if (maxPool is < 1) throw new ArgumentOutOfRangeException(nameof(maxPool), "The pool needs room for at least 1.");
+        if (_resources.Any(r => r.Name == resource)) throw new ArgumentException($"Resource '{resource}' was added twice.");
+        _resources.Add(new TurnResource(resource, perTurn, maxPool));
         return this;
     }
 
@@ -127,7 +159,7 @@ public sealed class GameBuilder(string name, CardCatalog catalog)
         return new GameDefinition
         {
             Name = name, Catalog = catalog, MinPlayers = _players.Min, MaxPlayers = _players.Max,
-            Zones = new Dictionary<string, ZoneDefinition>(_zones), Phases = [.. _phases], Setup = _setup,
+            Zones = new Dictionary<string, ZoneDefinition>(_zones), TurnResources = [.. _resources], Phases = [.. _phases], Setup = _setup,
             Actions = new Dictionary<string, ActionDefinition>(_actions),
             Effects = new Dictionary<string, Action<RuleContext, EffectCall>>(_effects),
             Triggers = [.. _triggers], EndCondition = _end,
