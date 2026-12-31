@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Optional add-on for collectible games: collections, deck building, booster packs and trades.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CardGameEngine\CardGameEngine.csproj" />
+  </ItemGroup>
+</Project>

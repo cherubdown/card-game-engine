@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Plug-and-play card game engine: rules, zones, turns, effects, hidden information and replays.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CardGameEngine.Tests" />
+  </ItemGroup>
+</Project>

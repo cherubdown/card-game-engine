@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/CardGameEngine/CardGameEngine.csproj" />
+  <Project Path="src/CardGameEngine.Collecting/CardGameEngine.Collecting.csproj" />
+  <Project Path="tests/CardGameEngine.Tests/CardGameEngine.Tests.csproj" />
+</Solution>
