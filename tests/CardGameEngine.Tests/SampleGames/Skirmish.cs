@@ -20,11 +20,10 @@ public static class Skirmish
         .PlayerZone("hand", ZoneVisibility.Owner)
         .PlayerZone("board", ZoneVisibility.Everyone, limit: 3)
         .PlayerZone("grave", ZoneVisibility.Everyone)
+        .TurnResource("mana", perTurn: 1, maxPool: 10)
         .Phase("draw", game =>
         {
-            var player = game.State.Players[game.State.ActivePlayer];
-            game.Set(player, "mana", Math.Min(10, (game.State.Turn + 1) / 2));
-            game.Queue(new EffectCall("draw", player.Index));
+            game.Queue(new EffectCall("draw", game.State.ActivePlayer));
             game.NextPhase();
         })
         .Phase("main")
@@ -51,7 +50,7 @@ public static class Skirmish
             Perform = (game, action) =>
             {
                 var card = game.State.Card(action.Card!.Value);
-                game.Add(game.State.Players[action.Player], "mana", -((Fighter)card.Definition).Cost);
+                game.Pay(game.State.Players[action.Player], "mana", ((Fighter)card.Definition).Cost);
                 game.Move(card, "board", action.Player);
             },
         })

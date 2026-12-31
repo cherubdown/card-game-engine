@@ -94,6 +94,14 @@ public sealed class RuleContext
     public void Add(CardInstance card, string counter, int amount) => Set(card, counter, card.Counters[counter] + amount);
     public void Add(PlayerState player, string counter, int amount) => Set(player, counter, player.Counters[counter] + amount);
 
+    /// <summary>Spends a player's resource, such as mana. Refuse actions the player cannot afford before this.</summary>
+    public void Pay(PlayerState player, string resource, int cost)
+    {
+        if (cost < 0 || cost > player.Counters[resource])
+            throw new RulesException($"Player {player.Index} cannot pay {cost} {resource} with {player.Counters[resource]} left.");
+        Add(player, resource, -cost);
+    }
+
     // ---- Flow ----
 
     /// <summary>Runs an effect after everything already queued.</summary>
@@ -189,10 +197,21 @@ public sealed class RuleContext
             State.ActivePlayer = player;
             State.Turn++;
             Emit(new TurnStarted(State.Turn, player));
+            RefillResources(State.Players[player]);
             EnterPhase(0);
             return;
         }
         EndGame(GameResult.Draw("Nobody is left to take a turn."));
+    }
+
+    private void RefillResources(PlayerState player)
+    {
+        foreach (var resource in _game.TurnResources)
+        {
+            var pool = (long)player.Counters[resource.PoolCounter] + resource.PerTurn;
+            Set(player, resource.PoolCounter, (int)Math.Min(pool, resource.MaxPool ?? int.MaxValue));
+            Set(player, resource.Name, player.Counters[resource.PoolCounter]);
+        }
     }
 
     private void EnterPhase(int index)
